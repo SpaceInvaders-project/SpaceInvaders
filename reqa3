@@ -1,0 +1,177 @@
+import pygame
+import sys
+import random
+
+pygame.init()
+
+width = 800
+height = 600
+
+screen = pygame.display.set_mode((width, height))
+clock = pygame.time.Clock()
+
+speed = 2  #speed of aliens
+drop_distance = 10 #distance they drop each time they hit edge
+
+
+class alien(pygame.sprite.Sprite):  #parent class for aliens
+
+    alien_width = 40
+    alien_height = 30
+
+    def __init__(self, x, y, colour):
+        super().__init__()  #constrictor 
+
+        self.image = pygame.Surface(
+            (self.alien_width, self.alien_height)
+        )
+
+        self.image.fill(colour)
+
+        self.rect = self.image.get_rect(
+            topleft=(x, y)
+        )
+
+    def update(self, dx):    #lets aliens move alon x axis 
+        self.rect.x += dx
+
+
+class squid_alien(alien):  
+
+    def __init__(self, x, y):
+        super().__init__(x, y, (0, 255, 0))
+        self.points = 30  #point value for alien
+
+
+class crab_alien(alien):  
+
+    def __init__(self, x, y):
+        super().__init__(x, y, (255, 255, 0))
+        self.points = 20
+
+
+class octopus_alien(alien):
+
+    def __init__(self, x, y):
+        super().__init__(x, y, (255, 0, 0))
+        self.points = 10
+
+
+class bullet(pygame.sprite.Sprite):   #class for bullet creation
+
+    def __init__(self, x, y):
+        super().__init__()
+
+        self.image = pygame.Surface((4, 12))
+        self.image.fill((255, 255, 255))
+
+        self.rect = self.image.get_rect(
+            center=(x, y)
+        )
+
+        self.speed = 5  #speed of bullets
+
+    def update(self):
+
+        self.rect.y += self.speed  #distance each pixel moves 
+
+        if self.rect.top > height:
+            self.kill()
+
+
+aliens = pygame.sprite.Group()    #stores all aliens in a single group so they can be drawn together
+enemy_bullets = pygame.sprite.Group()   #stores bullets fired by the aliens
+
+start_x = 50
+start_y = 50
+
+for col in range(10):  #creates 10 columns of aliens
+
+    aliens.add(
+        squid_alien(
+            start_x + col * 60,
+            start_y
+        )
+    )
+
+    aliens.add(
+        crab_alien(
+            start_x + col * 60,
+            start_y + 50
+        )
+    )
+
+    aliens.add(
+        octopus_alien(
+            start_x + col * 60,
+            start_y + 100
+        )
+    )
+
+direction = speed  
+
+alien_shoot_event = pygame.USEREVENT + 2
+pygame.time.set_timer(      
+    alien_shoot_event,    #creates event that fires bullets every second
+    1000
+)
+
+while True:  #main game loop
+
+    for event in pygame.event.get():
+
+        if event.type == pygame.QUIT:
+            pygame.quit()
+            sys.exit()
+
+        if event.type == alien_shoot_event:
+
+            if len(aliens) > 0:
+
+                shooter = random.choice(  #chooses random alien to fire the bullet 
+                    aliens.sprites()
+                )
+ 
+                new_bullet = bullet(  #creates the bullet at bottom middle of chosen alien
+                    shooter.rect.centerx,
+                    shooter.rect.bottom 
+                )
+
+                enemy_bullets.add(
+                    new_bullet
+                )
+
+    hit_edge = False
+
+    for current_alien in aliens:
+
+        if (
+            current_alien.rect.right >= width - 10   #check if alien reached edge of screen
+            or
+            current_alien.rect.left <= 10
+        ):
+            hit_edge = True
+            break
+
+    if hit_edge:
+
+        direction = -direction   #if hit edge, reverses direction (-)
+
+        for current_alien in aliens:
+            current_alien.rect.y += (  #drops the aliens by one position
+                drop_distance
+            )
+
+    aliens.update(direction) #moves all aliens horizontally according to current direction
+
+    enemy_bullets.update()
+
+    screen.fill((0, 0, 0))  #makes the screen blank before adding the aliens
+
+    aliens.draw(screen)  #adds the aliens
+
+    enemy_bullets.draw(screen)
+
+    pygame.display.flip() 
+
+    clock.tick(60) 
