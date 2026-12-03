@@ -1,0 +1,119 @@
+# Import the required modules
+import pygame               
+import sys
+
+pygame.init()
+
+width, height = 800, 600
+
+screen = pygame.display.set_mode((width, height))
+
+# Create a clock object to control the frame rate
+clock = pygame.time.Clock()
+
+#alien size(dimensions)
+alien_width, alien_height = 30, 40
+
+#alien speed
+speed = 2
+
+#alien drop distance when hitting edge(end of screen on x axix)
+drop_distance = 10
+#alien colours
+alien_colours = [
+    (0, 255, 0), 
+    (255, 255, 0),
+    (255, 0, 0)
+]
+
+#aliens class
+class Alien(pygame.sprite.Sprite):
+
+    def __init__(self, x, y, colour):
+        
+        super().__init__()  #constrictor
+
+        # Create a rectangular surface for the alien
+        self.image = pygame.Surface((alien_width, alien_height))
+
+        # Fill the rectangle with the alien colour
+        self.image.fill(colour)
+
+        # Create a collision rectangle and position it
+        self.rect = self.image.get_rect(topleft=(x, y))
+
+    def update(self, dx): #alien movement (change in x coord)
+        self.rect.x += dx
+
+# Sprite group to store all aliens
+aliens = pygame.sprite.Group()
+
+# Number of rows and columns
+rows = 3
+cols = 10
+
+# Starting position of the formation
+start_x = 50
+start_y = 50
+
+# Space between aliens
+spacing_x = 60
+spacing_y = 50
+
+# Create a grid of aliens
+for row in range(rows):
+    for col in range(cols):
+
+        # Calculate position of each alien
+        x = start_x + col * spacing_x
+        y = start_y + row * spacing_y
+
+        alien = Alien(x, y, alien_colours[row])
+
+        aliens.add(alien)
+
+# Initial movement direction
+# Positive = moving right
+# Negative = moving left
+direction = speed
+
+#main game loop
+while True:
+
+    for event in pygame.event.get():
+
+        if event.type == pygame.QUIT:
+            pygame.quit()
+            sys.exit()
+
+    hit_edge = False
+
+    # Check every alien
+    for alien in aliens:
+
+        if alien.rect.right >= width - 10 or alien.rect.left <= 10:
+            hit_edge = True
+            break
+
+    if hit_edge:
+
+        # Reverse the horizontal direction
+        direction = -direction
+
+        # Move every alien downward
+        for alien in aliens:
+            alien.rect.y += drop_distance
+
+    aliens.update(direction)
+
+    # Fill screen with black
+    screen.fill((0, 0, 0))
+
+    # Draw all aliens
+    aliens.draw(screen)
+
+    # Update the display
+    pygame.display.flip()
+
+    # Limit the game to 60 frames per second
+    clock.tick(60)
