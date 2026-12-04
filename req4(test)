@@ -1,0 +1,229 @@
+import pygame
+import sys
+import random
+
+pygame.init()
+
+width = 800
+height = 600
+
+screen = pygame.display.set_mode((width, height))
+clock = pygame.time.Clock()
+
+speed = 2                  # speed of aliens
+drop_distance = 10         # distance they drop when hitting an edge
+
+speed_increase = 0.1       # amount speed increases
+max_speed = 8              # maximum speed
+
+
+class alien(pygame.sprite.Sprite):  # parent class for aliens
+
+    alien_width = 40
+    alien_height = 30
+
+    def __init__(self, x, y, colour):
+        super().__init__()
+
+        self.image = pygame.Surface(
+            (self.alien_width, self.alien_height)
+        )
+
+        self.image.fill(colour)
+
+        self.rect = self.image.get_rect(
+            topleft=(x, y)
+        )
+
+    def update(self, dx):
+        self.rect.x += dx
+
+
+class squid_alien(alien):
+
+    def __init__(self, x, y):
+        super().__init__(x, y, (0, 255, 0))
+
+
+class crab_alien(alien):
+
+    def __init__(self, x, y):
+        super().__init__(x, y, (255, 255, 0))
+
+
+class octopus_alien(alien):
+
+    def __init__(self, x, y):
+        super().__init__(x, y, (255, 0, 0))
+
+
+class bullet(pygame.sprite.Sprite):
+
+    def __init__(self, x, y):
+        super().__init__()
+
+        self.image = pygame.Surface((4, 12))
+        self.image.fill((255, 255, 255))
+
+        self.rect = self.image.get_rect(
+            center=(x, y)
+        )
+
+        self.speed = 5
+
+    def update(self):
+
+        self.rect.y += self.speed
+
+        if self.rect.top > height:
+            self.kill()
+
+
+aliens = pygame.sprite.Group()
+enemy_bullets = pygame.sprite.Group()
+
+start_x = 50
+start_y = 50
+
+for col in range(10):
+
+    aliens.add(
+        squid_alien(
+            start_x + col * 60,
+            start_y
+        )
+    )
+
+    aliens.add(
+        crab_alien(
+            start_x + col * 60,
+            start_y + 50
+        )
+    )
+
+    aliens.add(
+        octopus_alien(
+            start_x + col * 60,
+            start_y + 100
+        )
+    )
+
+direction = speed
+
+previous_alien_count = len(aliens)
+
+# alien shooting timer
+alien_shoot_event = pygame.USEREVENT + 1
+
+pygame.time.set_timer(
+    alien_shoot_event,
+    1000
+)
+
+# alien death timer (for testing speed increase)
+alien_die_event = pygame.USEREVENT + 2
+
+pygame.time.set_timer(
+    alien_die_event,
+    3000
+)
+
+while True:
+
+    for event in pygame.event.get():
+
+        if event.type == pygame.QUIT:
+            pygame.quit()
+            sys.exit()
+
+        if event.type == alien_shoot_event:
+
+            if len(aliens) > 0:
+
+                shooter = random.choice(
+                    aliens.sprites()
+                )
+
+                new_bullet = bullet(
+                    shooter.rect.centerx,
+                    shooter.rect.bottom
+                )
+
+                enemy_bullets.add(
+                    new_bullet
+                )
+
+        # remove a random alien every 3 seconds
+        if event.type == alien_die_event:
+
+            if len(aliens) > 0:
+
+                victim = random.choice(
+                    aliens.sprites()
+                )
+
+                victim.kill()
+
+    hit_edge = False
+
+    for current_alien in aliens:
+
+        if (
+            current_alien.rect.right >= width - 10
+            or
+            current_alien.rect.left <= 10
+        ):
+            hit_edge = True
+            break
+
+    if hit_edge:
+
+        direction = -direction
+
+        for current_alien in aliens:
+
+            current_alien.rect.y += (
+                drop_distance
+            )
+
+    aliens.update(direction)
+
+    enemy_bullets.update()
+
+    # increase speed when an alien dies
+    current_alien_count = len(aliens)
+
+    if current_alien_count < previous_alien_count:
+
+        if direction > 0:
+
+            direction = min(
+                direction + speed_increase,
+                max_speed
+            )
+
+        else:
+
+            direction = max(
+                direction - speed_increase,
+                -max_speed
+            )
+
+        print(
+            "aliens remaining:",
+            current_alien_count,
+            "speed:",
+            round(abs(direction), 1)
+        )
+
+    previous_alien_count = current_alien_count
+
+    screen.fill((0, 0, 0))
+
+    aliens.draw(screen)
+
+    enemy_bullets.draw(screen)
+
+    pygame.display.flip()
+
+    clock.tick(60)
