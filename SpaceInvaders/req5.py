@@ -13,6 +13,7 @@ clock = pygame.time.Clock()
 speed = 2  #alien speed
 drop_distance = 10 #alien drop distance
 
+
 class alien(pygame.sprite.Sprite):   #parent class for all alien types
 
     alien_width = 40
@@ -35,14 +36,14 @@ class alien(pygame.sprite.Sprite):   #parent class for all alien types
 
 class squid_alien(alien):
     def __init__(self, x, y): 
-        super().__init__(x, y, (0, 255, 0)) #inherit from alien class
+        super().__init__(x, y) #inherit from alien class
         self.image = pygame.image.load("squid.png").convert_alpha() #loads squid sprite(image)
 
 
 
 class crab_alien(alien):
     def __init__(self, x, y):
-            super().__init__(x, y, (0, 255, 0)) #inherit from alien class
+            super().__init__(x, y) #inherit from alien class
             self.image = pygame.image.load("crab.png").convert_alpha() #loads crab sprite(image)
 
 
@@ -50,7 +51,7 @@ class crab_alien(alien):
 
 class octopus_alien(alien):
     def __init__(self, x, y): #inherit from alien class
-            super().__init__(x, y, (0, 255, 0))
+            super().__init__(x, y)
             self.image = pygame.image.load("octopus.png").convert_alpha() #loads octopus sprite(image)
 
     
@@ -220,4 +221,5 @@ while True:  #main loop
     enemy_bullets.draw(screen)
 
     pygame.display.flip()
+
     clock.tick(60)
